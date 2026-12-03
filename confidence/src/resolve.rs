@@ -1,4 +1,6 @@
 use std::collections::HashMap;
+use std::sync::Arc;
+use std::time::Instant;
 
 use async_trait::async_trait;
 use mockall::automock;
@@ -12,11 +14,18 @@ use crate::models::ResolvedFlags;
 use crate::models::SDK;
 use crate::{get_sdk_version, SDK_ID};
 use crate::conversion_trait::ToSerdeValueConverter;
+use crate::telemetry::{RequestStatus, Telemetry, DEFAULT_MAX_BUFFER_BYTES};
 
 #[derive(Clone, Default)]
-pub struct ConfidenceResolver;
+pub struct ConfidenceResolver {
+    telemetry: Arc<Telemetry>,
+}
 
 impl ConfidenceResolver {
+    pub fn new(disable_telemetry: bool) -> Self {
+        Self { telemetry: Arc::new(Telemetry::new(disable_telemetry, DEFAULT_MAX_BUFFER_BYTES)) }
+    }
+
     async fn make_request(
         &self,
         config: &APIConfig,
@@ -97,8 +106,15 @@ impl NetworkFlagResolver for ConfidenceResolver {
         flags: Vec<String>,
         evaluation_context: &HashMap<String, ConfidenceValue>,
     ) -> Result<ResolvedFlags, ResolveError> {
-        let network_response = self.make_request(config, flags, evaluation_context).await?;
-        Ok(network_response.into())
+        let start = Instant::now();
+        let result = self.make_request(config, flags, evaluation_context).await;
+        let status = match &result {
+            Ok(_) => RequestStatus::Success,
+            Err(ResolveError::NetworkError(e)) if e.is_timeout() => RequestStatus::Timeout,
+            Err(_) => RequestStatus::Error,
+        };
+        self.telemetry.record(config, start.elapsed().as_millis() as u64, status);
+        Ok(result?.into())
     }
 }
 

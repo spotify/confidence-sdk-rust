@@ -28,6 +28,7 @@ pub mod details;
 mod conversion_trait;
 pub mod contextual_confidence;
 pub mod event_sender;
+pub mod telemetry;
 
 pub static SDK_ID: &str = "SDK_ID_RUST_CONFIDENCE";
 

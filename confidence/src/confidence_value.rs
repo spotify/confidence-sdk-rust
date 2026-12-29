@@ -40,7 +40,7 @@ impl ConfidenceValue {
   }
   
   pub fn as_type<T: TypeConversionTrait>(&self, default_value: &T) -> Option<T> {
-    return Some(default_value.process(&self, default_value));
+    default_value.process(self)
   } 
 
   /// Try to convert `self` to int.
@@ -262,5 +262,18 @@ mod tests {
         .as_str()
         .unwrap()
     );
+  }
+}
+#[cfg(test)]
+mod as_type_mismatch_tests {
+  use super::*;
+
+  #[test]
+  fn test_as_type_returns_none_on_type_mismatch() {
+    let s = ConfidenceValue::String("hello".to_string());
+    assert_eq!(s.as_type(&42i64), None);
+    assert_eq!(s.as_type(&true), None);
+    assert_eq!(s.as_type(&3.14f64), None);
+    assert_eq!(s.as_type(&"default".to_string()), Some("hello".to_string()));
   }
 }

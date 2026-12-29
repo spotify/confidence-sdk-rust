@@ -2,38 +2,38 @@ use serde_json::Value;
 
 use crate::confidence_value::{ConfidenceValue, StructValue};
 
-pub trait TypeConversionTrait {
-  fn process(&self, value: &ConfidenceValue, default: &Self) -> Self;
+pub trait TypeConversionTrait: Sized {
+  fn process(&self, value: &ConfidenceValue) -> Option<Self>;
 }
 
 impl TypeConversionTrait for i64 {
-  fn process(&self, value: &ConfidenceValue, default: &i64) -> i64 {
-    return value.as_i64().unwrap_or(default.clone());
+  fn process(&self, value: &ConfidenceValue) -> Option<i64> {
+    value.as_i64()
   }
 }
 
 impl TypeConversionTrait for bool {
-  fn process(&self, value: &ConfidenceValue, default: &bool) -> bool {
-    return value.as_bool().unwrap_or(default.clone());
+  fn process(&self, value: &ConfidenceValue) -> Option<bool> {
+    value.as_bool()
   }
 }
 
 impl TypeConversionTrait for f64 {
-  fn process(&self, value: &ConfidenceValue, default: &f64) -> f64 {
-    return value.as_f64().unwrap_or(default.clone());
+  fn process(&self, value: &ConfidenceValue) -> Option<f64> {
+    value.as_f64()
   }
 }
 
 impl TypeConversionTrait for StructValue {
-  fn process(&self, value: &ConfidenceValue, default: &StructValue) -> StructValue {
-    return value.as_struct().unwrap_or(default).clone()
+  fn process(&self, value: &ConfidenceValue) -> Option<StructValue> {
+    value.as_struct().cloned()
   }
 }
 
 
 impl TypeConversionTrait for String {
-  fn process(&self, value: &ConfidenceValue, default: &String) -> String {
-    return value.as_str().unwrap_or(default).to_string();
+  fn process(&self, value: &ConfidenceValue) -> Option<String> {
+    value.as_str().map(str::to_string)
   }
 }
 
